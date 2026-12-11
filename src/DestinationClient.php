@@ -5,6 +5,7 @@ use Bcgov\NaadConnector\Exception\AlertFailureThresholdException;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\RequestException;
 use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Exception\ResponseException;
 use Monolog\Logger;
 
 /**
@@ -123,7 +124,7 @@ class DestinationClient
      * @return void
      */
     private function handleAlertFailure(
-        $alert, array $response = null, \Exception $e = null
+        $alert, ?array $response = null, ?\Exception $e = null
     ): void {
 
         $alert->incrementFailures();
@@ -194,7 +195,7 @@ class DestinationClient
             ];
         } catch (RequestException $e) {
             // Handle other HTTP errors
-            if ($e->hasResponse()) {
+            if ($e instanceof ResponseException) {
                 return [
                     'status_code' => $e->getResponse()->getStatusCode(),
                     'body'        => (string) $e->getResponse()->getBody(),

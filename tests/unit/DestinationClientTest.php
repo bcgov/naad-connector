@@ -17,8 +17,8 @@ use Bcgov\NaadConnector\Exception\AlertFailureThresholdException;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Exception\RequestException;
+use GuzzleHttp\Exception\ServerException;
 use Psr\Http\Message\ResponseInterface;
-use Psr\Http\Message\StreamInterface;
 use GuzzleHttp\Psr7\Response;
 
 /**
@@ -255,7 +255,7 @@ final class DestinationClientTest extends TestCase
     public function testSendRequestHandlesHttpErrorWithResponse()
     {
         $mockClient = $this->createMock(Client::class);
-        $exception = new RequestException(
+        $exception = new ServerException(
             'Error',
             new \GuzzleHttp\Psr7\Request('POST', 'test'),
             new Response(500, [], 'Internal Server Error')
@@ -292,12 +292,8 @@ final class DestinationClientTest extends TestCase
             new \GuzzleHttp\Psr7\Request('POST', 'test')
         );
         $this->mockHttpClient->method('post')->willThrowException($exception);
-
         $this->expectException(RequestException::class);
-
-        $client = $this->createDestinationClient();
-
-        $client->sendRequest('<xml></xml>');
+        $this->createDestinationClient()->sendRequest('<xml></xml>');
     }
 
     /**

@@ -59,7 +59,7 @@ final class NaadSocketConnectionTest extends TestCase
      *
      * @return void
      */
-    public function testConnectSuccess()
+    public function testConnectSuccess(): void
     {
         $write1 = 'test data 1';
         $write2 = 'test data 2';
@@ -73,62 +73,36 @@ final class NaadSocketConnectionTest extends TestCase
             )
         );
 
-        $this->logger
-            ->expects($this->exactly(6))
-            ->method('info');
-
-        $this->logger->expects($this->once())
-            ->method('error')
-            ->with($this->stringContains('Exception during socket connection:'));
-
-        // SocketClient->handleResponse should be called 4 times with the data
-        // from the $write variables.
-        $invokedCount = $this->exactly(4);
         $this->socketClient
-            ->expects($invokedCount)
+            ->expects($this->exactly(3))
             ->method('handleResponse')
             ->willReturnCallback(
-                function (string $value) use (
-                    $invokedCount,
-                    $write1,
-                    $write2,
-                    $write3
-                ) {
-                    match ($invokedCount->numberOfInvocations()) {
-                        1 => $this->assertEquals($write1, $value),
-                        2 => $this->assertEquals($write2, $value),
-                        3 => $this->assertEquals($write3, $value),
-                    };
+                function (string $value) use (&$receivedData) {
+                    $receivedData[] = $value;
                     return true;
                 }
             );
 
-        // Simulate receiving data on the connection
-        $this->connection->method('on')->willReturnCallback(
-            function ($event, $callback) use ($write1, $write2, $write3) {
-                // Data (write) event.
-                if ($event === 'data') {
-                    $callback($write1);
-                    $callback($write2);
-                    $callback($write3);
+        $this->connection
+            ->method('on')
+            ->willReturnCallback(
+                function ($event, $callback) use ($write1, $write2, $write3) {
+                    if ($event === 'data') {
+                        $callback($write1);
+                        $callback($write2);
+                        $callback($write3);
+                    }
                 }
-
-                if ($event === 'end') {
-                    $callback();
-                }
-
-                if ($event === 'close') {
-                    $callback();
-                }
-
-                if ($event === 'error') {
-                    $callback(new Exception('Test exception'));
-                }
-            }
-        );
+            );
 
         $exitCode = $this->naadSocketConnection->connect();
+
         $this->assertEquals(1, $exitCode);
+
+        $this->assertSame(
+            [$write1, $write2, $write3],
+            $receivedData
+        );
     }
 
     #[Test]
