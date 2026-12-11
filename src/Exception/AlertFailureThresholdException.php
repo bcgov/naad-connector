@@ -26,7 +26,7 @@ class AlertFailureThresholdException extends RunTimeException
     public function __construct(
         int $threshold,
         string $alertId,
-        \Throwable $previous = null
+        ?\Throwable $previous = null
     ) {
         $message = sprintf(
             'Failure threshold of %d reached for alert %s.',
