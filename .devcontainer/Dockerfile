@@ -14,7 +14,7 @@ RUN docker-php-ext-install mysqli pdo pdo_mysql zip sockets \
 ARG CACERT_SHA256=e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12
 
 # Downloads the latest Mozilla CA bundle and verifies with checksum, and configures curl to use this bundle.
-RUN curl -fsSL https://curl.se/ca/cacert.pem -o /tmp/cacert.pem \
+RUN curl -fsSL --proto '=https' --tlsv1.2 https://curl.se/ca/cacert.pem -o /tmp/cacert.pem \
     && echo "${CACERT_SHA256}  /tmp/cacert.pem" | sha256sum -c - \
     && mv /tmp/cacert.pem /etc/ssl/certs/cacert.pem \
     && echo "curl.cainfo=/etc/ssl/certs/cacert.pem" \
