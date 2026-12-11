@@ -31,15 +31,12 @@ RUN chmod +x /app/entrypoint.sh /app/src/alert-cleanup.php /app/run-migrations.s
     chmod -R g+rw /app/heartbeat.log
 
 # https://curl.se/ca/cacert.pem.sha256
-ARG CACERT_SHA256=e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12
-
 # Downloads the latest Mozilla CA bundle and verifies with checksum, and configures curl to use this bundle.
-RUN curl -fsSL --proto '=https' --tlsv1.2 https://curl.se/ca/cacert.pem -o /tmp/cacert.pem \
-    && echo "${CACERT_SHA256}  /tmp/cacert.pem" | sha256sum -c - \
-    && mv /tmp/cacert.pem /etc/ssl/certs/cacert.pem \
-    && echo "curl.cainfo=/etc/ssl/certs/cacert.pem" \
-        > /usr/local/etc/php/conf.d/curl-ca.ini
-
+ADD --checksum=sha256:e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12 \
+    https://curl.se/ca/cacert.pem /etc/ssl/certs/cacert.pem
+RUN chmod 644 /etc/ssl/certs/cacert.pem
+RUN echo "curl.cainfo=/etc/ssl/certs/cacert.pem" \
+    > /usr/local/etc/php/conf.d/curl-ca.ini
 
 ENV CURL_CA_BUNDLE=/etc/ssl/certs/cacert.pem
 
