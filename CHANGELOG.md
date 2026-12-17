@@ -1,13 +1,17 @@
 # Changelog
-
-
-## 1.0.1
-
-### Sep 22, 2026
-[DSWP-1164](https://citz-gdx.atlassian.net/browse/DSWP-1164)
-
+## 1.3.0
+- ci: removed deployments/kustomize/pipelines
+- ci: removed deployments/kustomize/image-builds
+- chore: dependabot updates
+  - doctrine/orm 3.7.2 - 3.7.6
+  - doctrine/migration 3.9.7 - 3.9.8
+  - vlucas/phpdotenv 5.7.0 - 5.8.0
+  - guzzlehttp/guzzle 7.15.5 - 8.6.4
+- Download Mozilla CA bundle
+- [DSWP-1164](https://citz-gdx.atlassian.net/browse/DSWP-1164)
 - Update PHP version in the main Dockerfile to 8.5.
 - Update the `.devcontainer` Dockerfile to `mcr.microsoft.com/devcontainers/php:8.5`.
+
 
 ## 1.0.0
 
