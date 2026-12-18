@@ -73,17 +73,17 @@ $repositoryClient = new NaadRepositoryClient(
     $appConfig->getNaadRepoUrl(),
     $repositoryClientLogger
 );
-
+//phpcs:ignore PEAR.ControlStructures.ControlSignature.Found
 while (true){
-    $logger->debug('Diagnostic: ', [
+    $logger->debug(
+        'Diagnostic: ', [
         "DB USER"  => $dbConfig->getDatabaseServiceUser(),
         "APP USER" => $appConfig->getDestinationUser(),
         "APP URL"  => $appConfig->getDestinationUrl()
-    ]);
+        ]
+    );
 
     $destinationClient->sendAlerts();
     sleep(DIAGNOSTIC_INTERVAL);
 
 }
-
-
