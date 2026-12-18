@@ -58,7 +58,7 @@ class Database
             paths: [ __DIR__ . '/src' ],
             isDevMode: true,
         );
-
+        $config->enableNativeLazyObjects(true);
         // Configuring the database connection.
         $connection = DriverManager::getConnection(
             $this->dbConfig->getConnectionArray()
