@@ -6,7 +6,6 @@ resources:
 - database-service.yaml
 - database-volume.yaml
 - database-migration-job.yaml
-- database-create-user-job.yaml
 - alert-cleanup-cronjob.yaml
 - logs-volume.yaml
 - app-statefulset.yaml
@@ -32,6 +31,10 @@ configMapGenerator:
 - name: database-config
   literals:
     - MARIADB_DATABASE="naad_connector"
+- name: database-init
+  files:
+    - create-user.sh
+
 - name: naad-config
   literals:
     - NAAD_URL=streaming1.naad-adna.pelmorex.com
