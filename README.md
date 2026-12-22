@@ -55,6 +55,34 @@ The application reads configuration from environment variables. `.devcontainer/d
 
 Required values must be supplied by the environment or as secret files. In deployments, files named for each variable can be mounted under `/vault/secrets` (for example `/vault/secrets/DESTINATION_PASSWORD`); a secret file takes precedence over its environment variable. Keep real credentials out of source control and use the deployment platform's approved secret management.
 
+#### Vault secrets in deployed workloads
+
+The [OpenShift Vault overlay](deployments/kustomize/overlays/openshift-vault/kustomization.yaml) adds Vault Agent Injector annotations to the pod templates for the app, alert-cleanup, database-migration, and MariaDB. The injector writes the requested Vault fields to files in `/vault/secrets`; each workload's pod template must also use the Vault role and service account configured for its OpenShift namespace. The shared overlay provides the common injector settings, while the environment-specific overlay supplies the secret path, role, service account, and requested keys. See the [Kustomize deployment guide](deployments/kustomize/README.md) for an example.
+
+The PHP workloads use [`BaseConfig`](src/Config/BaseConfig.php), which checks `/vault/secrets/<VARIABLE_NAME>` before falling back to the environment variable. For example, `MARIADB_SERVICE_PASSWORD` is read from `/vault/secrets/MARIADB_SERVICE_PASSWORD` when that file exists. Vault-injected files therefore need to use the exact configuration key as their filename; the secret value itself is the file content, not a path stored in an environment variable.
+
+| Workload | Vault files needed | How the workload reads them |
+| --- | --- | --- |
+| `naad-socket` app StatefulSet | `DESTINATION_URL`, `DESTINATION_USER`, `DESTINATION_PASSWORD`, `MARIADB_SERVICE_USER`, `MARIADB_SERVICE_PASSWORD` | `ApplicationConfig` reads destination credentials; `DatabaseConfig` reads the database service credentials. Both use `BaseConfig` file-first lookup. |
+| `alert-cleanup` CronJob | `MARIADB_SERVICE_USER`, `MARIADB_SERVICE_PASSWORD` | `src/alert-cleanup.php` creates a `DatabaseConfig`; `ALERTS_TO_KEEP` and non-secret database settings come from normal configuration. |
+| `database-migration` Job | `MARIADB_SERVICE_USER`, `MARIADB_SERVICE_PASSWORD` | `run-migrations.sh` runs Doctrine migrations; [`migrations-db.php`](migrations-db.php) creates a `DatabaseConfig` for the database connection. The migration account needs the database privileges required by the migrations. |
+| MariaDB StatefulSet | `MARIADB_ROOT_PASSWORD`, `MARIADB_SERVICE_USER`, `MARIADB_SERVICE_PASSWORD` | The MariaDB entrypoint reads the root password through `MARIADB_ROOT_PASSWORD_FILE`. The [`create-user.sh`](deployments/kustomize/base/create-user.sh) initialization script reads the root and service credentials from `/vault/secrets/<VARIABLE_NAME>` (falling back to environment variables). |
+
+For example, pod-template annotations can map one Vault KV v2 field to the filename PHP expects:
+
+```yaml
+vault.hashicorp.com/agent-inject-secret-MARIADB_SERVICE_PASSWORD: 1234-prod/prod
+vault.hashicorp.com/agent-inject-file-MARIADB_SERVICE_PASSWORD: MARIADB_SERVICE_PASSWORD
+vault.hashicorp.com/agent-inject-template-MARIADB_SERVICE_PASSWORD: |
+  {{- with secret "1234-prod/prod" -}}
+  {{- .Data.data.MARIADB_SERVICE_PASSWORD -}}
+  {{- end -}}
+```
+
+This injects the `MARIADB_SERVICE_PASSWORD` field from the example Vault path into `/vault/secrets/MARIADB_SERVICE_PASSWORD`. Use the real path and field names configured for the environment. Apply equivalent secret annotations to each workload that needs the field; the alert-cleanup CronJob uses the nested `jobTemplate.spec.template` pod template.
+
+MariaDB uses a different file-ingestion mechanism from the PHP workloads. The [MariaDB Docker Official Image](https://mariadb.com/docs/server/server-management/automated-mariadb-deployment-and-administration/docker-and-mariadb/mariadb-server-docker-official-image-environment-variables) supports `MARIADB_ROOT_PASSWORD_FILE`; the OpenShift Vault overlay sets it to `/vault/secrets/MARIADB_ROOT_PASSWORD`. The image consumes that root-password file during first-time initialization, and the mounted [`create-user.sh`](deployments/kustomize/base/create-user.sh) script reads the service-user credentials from files. These initialization steps do not change passwords in an existing persistent database; rotate those passwords in MariaDB as well as updating Vault and restarting workloads.
+
 ### End-to-end testing
 
 The E2E socket server sends the sample `tests/data/earthquake-1.xml` alert to a connected client. In the dev container, set `NAAD_URL=127.0.0.1` in `.devcontainer/override.env`, rebuild/reopen the container, then start the test server and connector in separate terminals:

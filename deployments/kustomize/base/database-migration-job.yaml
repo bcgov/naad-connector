@@ -20,8 +20,6 @@ spec:
               name: database-config
           - secretRef:
               name: database-secrets
-          - secretRef:
-              name: root-database-secrets
           resources:
             requests:
               cpu: 100m

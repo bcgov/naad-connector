@@ -1,0 +1,11 @@
+- op: add
+  path: /spec/jobTemplate/spec/template/metadata/annotations
+  value:
+    vault.hashicorp.com/agent-inject: "true"
+    vault.hashicorp.com/agent-inject-token: "false"
+    vault.hashicorp.com/agent-pre-populate-only: "true"
+    vault.hashicorp.com/auth-path: auth/k8s-silver
+    vault.hashicorp.com/namespace: platform-services
+- op: add
+  path: /spec/jobTemplate/spec/template/spec/automountServiceAccountToken
+  value: true

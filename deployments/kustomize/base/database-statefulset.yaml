@@ -21,7 +21,8 @@ spec:
       automountServiceAccountToken: false
       containers:
       - name: mariadb
-        image: mariadb:12.3.4@sha256:b34e1f2b9d369e43e98f3345357ad009bbbe05ccba97c83f1ee616b6f614d021
+        # The actual Image gets set in tenant
+        image: mariadb:12
         imagePullPolicy: Always
         ports:
         - containerPort: 3306
@@ -33,9 +34,14 @@ spec:
             name: database-config
         - secretRef:
             name: root-database-secrets
+        - secretRef:
+            name: database-secrets
         volumeMounts:
         - name: database-volume
           mountPath: /var/lib/mysql
+        - name: database-init
+          mountPath: /docker-entrypoint-initdb.d
+          readOnly: true
         resources:
           requests:
             cpu: 100m
@@ -49,3 +55,8 @@ spec:
       - name: database-volume
         persistentVolumeClaim:
           claimName: mariadb
+      - name: database-init
+        configMap:
+          name: database-init
+          defaultMode: 0755
+
